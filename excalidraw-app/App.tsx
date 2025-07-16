@@ -150,6 +150,51 @@ import "./index.scss";
 import { ExcalidrawPlusPromoBanner } from "./components/ExcalidrawPlusPromoBanner";
 import { AppSidebar } from "./components/AppSidebar";
 
+import { EUCLID_POINT, euclidPointImplementation } from "./euclid/point";
+import {
+  EUCLID_POINT_SIZE_ACTION,
+  EuclidPointSizeAction,
+} from "./euclid/pointSizeAction";
+import { EUCLID_LINE, euclidLineImplementation } from "./euclid/line";
+import defaultEuclidLang from "./euclid/locales/en.json";
+import { EUCLID_CIRCLE, euclidCircleImplementation } from "./euclid/circle";
+import {
+  EUCLID_POINT_TOOL,
+  euclidPointToolImplementation,
+} from "./euclid/pointTool";
+import {
+  EUCLID_LINE_TOOL,
+  EUCLID_RAY_TOOL,
+  EUCLID_SEGMENT_TOOL,
+  getEuclidLineToolImplementation,
+} from "./euclid/lineTool";
+import {
+  EUCLID_CIRCLE_TOOL,
+  euclidCircleToolImplementation,
+} from "./euclid/circleTool";
+import {
+  EUCLID_MIDPOINT_TOOL,
+  euclidMidpointToolImplementation,
+} from "./euclid/midpointTool";
+import {
+  EUCLID_REFLECT_TOOL,
+  euclidReflectToolImplementation,
+} from "./euclid/reflectTool";
+import {
+  EUCLID_ANGLE_TOOL,
+  euclidAngleToolImplementation,
+} from "./euclid/angleTool";
+import { EUCLID_ANGLE, euclidAngleImplementation } from "./euclid/angle";
+import { EUCLID_MARKS_ACTION, EuclidMarksAction } from "./euclid/marksAction";
+import {
+  EUCLID_ANGLE_ARCS_ACTION,
+  EuclidAngleArcsAction,
+} from "./euclid/angleArcsAction";
+import {
+  EUCLID_PERPENDICULAR_BISECTOR_TOOL,
+  euclidPerpendicularBisectorToolImplementation,
+} from "./euclid/perpendicularBisectorTool";
+
 import type { CollabAPI } from "./collab/Collab";
 
 polyfill();
@@ -224,6 +269,71 @@ const initializeScene = async (opts: {
     | { isExternalScene: false; id?: null; key?: null }
   )
 > => {
+  opts.excalidrawAPI.registerCustomAction(
+    EUCLID_POINT_SIZE_ACTION,
+    EuclidPointSizeAction,
+  );
+  opts.excalidrawAPI.registerCustomAction(
+    EUCLID_MARKS_ACTION,
+    EuclidMarksAction,
+  );
+  opts.excalidrawAPI.registerCustomAction(
+    EUCLID_ANGLE_ARCS_ACTION,
+    EuclidAngleArcsAction,
+  );
+  opts.excalidrawAPI.registerCustomElement(
+    EUCLID_POINT,
+    euclidPointImplementation,
+  );
+  opts.excalidrawAPI.registerCustomElement(
+    EUCLID_LINE,
+    euclidLineImplementation,
+  );
+  opts.excalidrawAPI.registerCustomElement(
+    EUCLID_CIRCLE,
+    euclidCircleImplementation,
+  );
+  opts.excalidrawAPI.registerCustomElement(
+    EUCLID_ANGLE,
+    euclidAngleImplementation,
+  );
+  opts.excalidrawAPI.registerCustomTool(
+    EUCLID_POINT_TOOL,
+    euclidPointToolImplementation,
+  );
+  opts.excalidrawAPI.registerCustomTool(
+    EUCLID_SEGMENT_TOOL,
+    getEuclidLineToolImplementation("segment"),
+  );
+  opts.excalidrawAPI.registerCustomTool(
+    EUCLID_LINE_TOOL,
+    getEuclidLineToolImplementation("line"),
+  );
+  opts.excalidrawAPI.registerCustomTool(
+    EUCLID_RAY_TOOL,
+    getEuclidLineToolImplementation("ray"),
+  );
+  opts.excalidrawAPI.registerCustomTool(
+    EUCLID_PERPENDICULAR_BISECTOR_TOOL,
+    euclidPerpendicularBisectorToolImplementation,
+  );
+  opts.excalidrawAPI.registerCustomTool(
+    EUCLID_CIRCLE_TOOL,
+    euclidCircleToolImplementation,
+  );
+  opts.excalidrawAPI.registerCustomTool(
+    EUCLID_MIDPOINT_TOOL,
+    euclidMidpointToolImplementation,
+  );
+  opts.excalidrawAPI.registerCustomTool(
+    EUCLID_REFLECT_TOOL,
+    euclidReflectToolImplementation,
+  );
+  opts.excalidrawAPI.registerCustomTool(
+    EUCLID_ANGLE_TOOL,
+    euclidAngleToolImplementation,
+  );
+
   const searchParams = new URLSearchParams(window.location.search);
   const id = searchParams.get("id");
   const jsonBackendMatch = window.location.hash.match(
@@ -1019,6 +1129,8 @@ const ExcalidrawWrapper = () => {
             });
           }
         }}
+        additionalTranslationFolder={["/euclid/locales"]}
+        defaultAdditionalTranslations={defaultEuclidLang}
       >
         {collabAPI && isCollabAvailable && (
           <Region area="top-right">
@@ -1081,7 +1193,13 @@ const ExcalidrawWrapper = () => {
             </OverwriteConfirmDialog.Action>
           )}
         </OverwriteConfirmDialog>
-        <AppFooter onChange={() => excalidrawAPI?.refresh()} />
+        {excalidrawAPI && (
+          <AppFooter
+            onChange={() => excalidrawAPI?.refresh()}
+            excalidrawAPI={excalidrawAPI}
+            appState={excalidrawAPI?.getAppState()}
+          />
+        )}
         {excalidrawAPI && <AIComponents excalidrawAPI={excalidrawAPI} />}
 
         <TTDDialogTrigger />

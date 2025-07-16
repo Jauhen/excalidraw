@@ -1,0 +1,21 @@
+.excalidraw {
+  .AppFooter-ToolMenu {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .AppFooter-ToolMenu-Popover {
+    bottom: calc(100% + 8px);
+    right: 0;
+    min-width: max-content;
+  }
+
+  .AppFooter-DropdownMenu-Trigger {
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    padding: 8px;
+    width: 32px;
+    height: 32px;
+  }
+}
