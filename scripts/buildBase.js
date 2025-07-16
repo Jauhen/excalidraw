@@ -13,6 +13,7 @@ const getConfig = (outdir) => ({
   conditions: ["excalidraw-source"],
   external: [
     "@excalidraw/common",
+    "@excalidraw/custom",
     "@excalidraw/element",
     "@excalidraw/history",
     "@excalidraw/math",

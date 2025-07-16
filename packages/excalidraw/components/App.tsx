@@ -215,6 +215,16 @@ import { getObservedAppState } from "@excalidraw/history";
 
 import { type ApplyToOptions } from "@excalidraw/history";
 
+import {
+  getCustomElement,
+  getCustomTool,
+  hasCustomTool,
+  maybeCustomType,
+  registerCustomElement,
+  registerCustomTool,
+  registerCustomAction,
+} from "@excalidraw/custom";
+
 import type { GlobalPoint, LocalPoint } from "@excalidraw/math";
 
 import type {
@@ -249,6 +259,8 @@ import type {
 } from "@excalidraw/element";
 
 import type { Mutable, ValueOf } from "@excalidraw/common/utility-types";
+
+import type { ExcalidrawCustomElement } from "@excalidraw/element/types";
 
 import type { RoughCanvas } from "@excalidraw/sloppy";
 
@@ -773,6 +785,9 @@ class App extends React.Component<AppProps, AppState> {
       onUserFollow: (cb) => this.onUserFollowEmitter.on(cb),
       onStateChange: this.onStateChange,
       onEvent: this.onEvent,
+      registerCustomElement,
+      registerCustomAction,
+      registerCustomTool,
     };
     return api;
   }
@@ -1013,7 +1028,8 @@ class App extends React.Component<AppProps, AppState> {
     }
     return (
       this.state.activeTool.type === "laser" ||
-      this.state.activeTool.type === "custom"
+      (this.state.activeTool.type === "custom" &&
+        !hasCustomTool(this.state.activeTool.customType))
     );
   }
 
@@ -5746,8 +5762,14 @@ class App extends React.Component<AppProps, AppState> {
 
         if (
           event.key === KEYS.G &&
-          (hasBackground(this.state.activeTool.type) ||
-            selectedElements.some((element) => hasBackground(element.type)))
+          (hasBackground(
+            this.state.activeTool.type,
+            this.state.activeTool.customType,
+            true,
+          ) ||
+            selectedElements.some((element) =>
+              hasBackground(element.type, maybeCustomType(element), false),
+            ))
         ) {
           this.setState({ openPopup: "elementBackground" });
           event.stopPropagation();
@@ -5950,7 +5972,10 @@ class App extends React.Component<AppProps, AppState> {
   });
 
   setActiveTool = (
-    tool: ({ type: ToolType } | { type: "custom"; customType: string }) & {
+    tool: (
+      | { type: ToolType }
+      | { type: "custom"; customType: string }
+    ) & {
       locked?: boolean;
       fromSelection?: boolean;
     },
@@ -7272,8 +7297,12 @@ class App extends React.Component<AppProps, AppState> {
       }
     }
 
-    if (this.state.multiElement && this.state.selectedLinearElement) {
-      const { multiElement, selectedLinearElement } = this.state;
+    const { multiElement, selectedLinearElement } = this.state;
+    if (
+      multiElement &&
+      selectedLinearElement &&
+      multiElement.type !== "custom"
+    ) {
       const { x: rx, y: ry, points } = multiElement;
       const lastPoint = points[points.length - 1];
 
@@ -7400,6 +7429,25 @@ class App extends React.Component<AppProps, AppState> {
           this.triggerRender();
         }
       }
+
+      return;
+    } else if (
+      multiElement &&
+      multiElement.type === "custom" &&
+      this.state.activeTool.type === "custom" &&
+      hasCustomTool(this.state.activeTool.customType)
+    ) {
+      getCustomTool(
+        this.state.activeTool.customType,
+      ).handleMultiElementPointerMove(
+        multiElement,
+        this.scene.getNonDeletedElementsMap(),
+        {
+          x: scenePointerX,
+          y: scenePointerY,
+        },
+      );
+      this.triggerRender(true);
 
       return;
     }
@@ -7560,6 +7608,16 @@ class App extends React.Component<AppProps, AppState> {
         this.cursor.set(CURSOR_TYPE.AUTO);
       } else if (isOverScrollBar) {
         this.cursor.set(CURSOR_TYPE.AUTO);
+      } else if (
+        selectedElements.length === 1 &&
+        selectedElements[0].type === "custom"
+      ) {
+        this.handleHoverCustomElement(
+          selectedElements[0],
+          hitElement,
+          scenePointerX,
+          scenePointerY,
+        );
       } else if (
         // if using cmd/ctrl, we're not dragging
         !event[KEYS.CTRL_OR_CMD] &&
@@ -7774,6 +7832,31 @@ class App extends React.Component<AppProps, AppState> {
       this.cursor.set(CURSOR_TYPE.AUTO);
     }
   }
+
+  private handleHoverCustomElement = (
+    selectedElement: ExcalidrawCustomElement,
+    hitElement: ExcalidrawElement | null,
+    scenePointerX: number,
+    scenePointerY: number,
+  ) => {
+    const hoverState = getCustomElement(
+      selectedElement.customType,
+    ).hoverOverElement(
+      selectedElement,
+      hitElement,
+      scenePointerX,
+      scenePointerY,
+    );
+    if (hoverState.cursor) {
+      this.cursor.set(hoverState.cursor);
+    }
+    this.setState({
+      custom: {
+        ...this.state.custom,
+        hoverState,
+      },
+    });
+  };
 
   private handleCanvasPointerDown = (
     event: React.PointerEvent<HTMLElement>,
@@ -8126,7 +8209,17 @@ class App extends React.Component<AppProps, AppState> {
         pointerDownState,
       );
     } else if (this.state.activeTool.type === "custom") {
-      this.cursor.applyForTool();
+      if (
+        hasCustomTool(this.state.activeTool.customType) &&
+        !this.state.viewModeEnabled
+      ) {
+        this.handleCustomElementOnPointDown(
+          this.state.activeTool.customType,
+          pointerDownState,
+        );
+      } else {
+        this.cursor.applyForTool();
+      }
     } else if (
       this.state.activeTool.type === TOOL_TYPE.frame ||
       this.state.activeTool.type === TOOL_TYPE.magicframe
@@ -8713,6 +8806,10 @@ class App extends React.Component<AppProps, AppState> {
     if (this.state.multiElement) {
       const { multiElement, selectedLinearElement } = this.state;
 
+      if (!isLinearElement(multiElement)) {
+        return;
+      }
+
       invariant(
         selectedLinearElement,
         "selectedLinearElement is expected to be set",
@@ -9051,6 +9148,53 @@ class App extends React.Component<AppProps, AppState> {
       this.state.currentItemStrokeWidthKey,
     );
   }
+
+  private handleCustomElementOnPointDown = (
+    customType: string,
+    pointerDownState: PointerDownState,
+  ): void => {
+    const state = getCustomTool(customType).handlePointerDown(
+      pointerDownState,
+      this.state,
+      this.scene.getNonDeletedElementsMap(),
+    );
+    state.elements.forEach((elementWithIndex) => {
+      elementWithIndex.index >= 0
+        ? this.scene.insertElementsAtIndex(
+            [elementWithIndex.element],
+            elementWithIndex.index,
+          )
+        : this.scene.insertElement(elementWithIndex.element);
+    });
+    this.triggerRender(true);
+    this.setState({
+      multiElement: state.multiElement,
+      newElement: state.newElement,
+    });
+  };
+
+  private mutateCustomElementOnPointMove = (
+    newElement: NonDeleted<ExcalidrawCustomElement>,
+    pointerDownState: PointerDownState,
+    event: PointerEvent,
+  ): void => {
+    if (
+      this.state.activeTool.type === "custom" &&
+      hasCustomTool(this.state.activeTool.customType)
+    ) {
+      getCustomTool(this.state.activeTool.customType).handlePointerMove(
+        newElement,
+        this.scene.getNonDeletedElementsMap(),
+        pointerDownState,
+        event,
+        this.state,
+      );
+      this.triggerRender(true);
+      this.setState({
+        newElement,
+      });
+    }
+  };
 
   private createGenericElementOnPointerDown = (
     elementType: ExcalidrawGenericElement["type"] | "embeddable" | "stickynote",
@@ -9657,6 +9801,12 @@ class App extends React.Component<AppProps, AppState> {
               linearElementEditor,
             )!,
           });
+        } else if (newElement.type === "custom") {
+          this.mutateCustomElementOnPointMove(
+            newElement,
+            pointerDownState,
+            event,
+          );
         } else {
           pointerDownState.lastCoords.x = pointerCoords.x;
           pointerDownState.lastCoords.y = pointerCoords.y;
@@ -9938,7 +10088,8 @@ class App extends React.Component<AppProps, AppState> {
           this.state.newElement &&
           this.state.multiElement &&
           isLinearElement(this.state.newElement) &&
-          this.state.selectedLinearElement
+          this.state.selectedLinearElement &&
+          this.state.multiElement.type !== "custom"
         ) {
           const { multiElement } = this.state;
 
@@ -10210,6 +10361,27 @@ class App extends React.Component<AppProps, AppState> {
       }
 
       if (
+        newElement?.type === "custom" &&
+        activeTool.type === "custom" &&
+        hasCustomTool(activeTool.customType)
+      ) {
+        const stateUpdate = getCustomTool(
+          activeTool.customType,
+        ).handlePointerUp(
+          newElement,
+          pointerDownState,
+          this.state,
+          this.scene.getNonDeletedElements(),
+        ) as AppState;
+        this.triggerRender(true);
+        // TODO: store state;
+        this.setState({
+          ...stateUpdate,
+        });
+        return;
+      }
+
+      if (
         activeTool.type !== "selection" &&
         newElement &&
         isInvisiblySmallElement(newElement)
@@ -10297,6 +10469,21 @@ class App extends React.Component<AppProps, AppState> {
             }
           }
         } else {
+          const selectedElements = this.scene.getSelectedElements(this.state);
+          if (
+            selectedElements.length === 1 &&
+            selectedElements[0].type === "custom"
+          ) {
+            getCustomElement(
+              selectedElements[0].customType,
+            ).handleMovingEnd(
+              selectedElements[0],
+              pointerDownState,
+              this.state,
+              this.scene.getNonDeletedElementsMap(),
+            );
+            this.triggerRender(true);
+          }
           this.selectionTool.handleSelectionDragOnPointerUp(childEvent);
         }
       }

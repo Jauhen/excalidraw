@@ -7,6 +7,8 @@ import type {
   OrderedExcalidrawElement,
 } from "@excalidraw/element/types";
 
+import type { CustomAction } from "@excalidraw/custom";
+
 import { trackEvent } from "../analytics";
 
 import type { AppClassProperties, AppState } from "../types";
@@ -207,6 +209,44 @@ export class ActionManager {
           this.app,
           formState,
         );
+
+        this.updater(
+          action.perform(
+            this.getElementsIncludingDeleted(),
+            this.getAppState(),
+            formState,
+            this.app,
+          ),
+        );
+      };
+
+      return (
+        <PanelComponent
+          elements={this.getElementsIncludingDeleted()}
+          appState={this.getAppState()}
+          updateData={updateData}
+          appProps={this.app.props}
+          app={this.app}
+          data={data}
+          renderAction={this.renderAction}
+        />
+      );
+    }
+
+    return null;
+  };
+
+  renderCustomAction = (
+    action: CustomAction,
+    data?: PanelComponentProps["data"],
+  ) => {
+    if ("PanelComponent" in action) {
+      const PanelComponent = action.PanelComponent!;
+      PanelComponent.displayName = "PanelComponent";
+      const elements = this.getElementsIncludingDeleted();
+      const appState = this.getAppState();
+      const updateData = (formState?: any) => {
+        trackAction(action, "ui", appState, elements, this.app, formState);
 
         this.updater(
           action.perform(

@@ -1,16 +1,20 @@
 import clsx from "clsx";
-import { useRef, useState } from "react";
+import { useRef, useState, Fragment } from "react";
 import { Popover } from "radix-ui";
 
 import { CLASSES, MAX_ZOOM, MIN_ZOOM } from "@excalidraw/common";
 
 import { isArrowElement } from "@excalidraw/element";
 
+import { getCustomActions, hasCustomActions } from "@excalidraw/custom";
+
 import type {
   ExcalidrawElement,
   NonDeletedElementsMap,
   NonDeletedSceneElementsMap,
 } from "@excalidraw/element/types";
+
+import type { CustomAction } from "@excalidraw/custom";
 
 import { actionToggleZenMode } from "../actions";
 import {
@@ -144,11 +148,13 @@ export const SelectedShapeActions = ({
   elementsMap,
   renderAction,
   app,
+  renderCustomAction,
 }: {
   appState: UIAppState;
   elementsMap: NonDeletedElementsMap | NonDeletedSceneElementsMap;
   renderAction: ActionManager["renderAction"];
   app: AppClassProperties;
+  renderCustomAction: ActionManager["renderCustomAction"];
 }) => {
   const targetElements = getTargetElements(elementsMap, appState);
   const predicates = getShapeActionPredicates(
@@ -200,6 +206,18 @@ export const SelectedShapeActions = ({
 
       {predicates.verticalAlign && renderAction("changeVerticalAlign")}
       {predicates.arrowheads && <>{renderAction("changeArrowhead")}</>}
+
+      {hasCustomActions(targetElements, appState.activeTool) && (
+        <>
+          {getCustomActions(targetElements, appState.activeTool).map(
+            (action: CustomAction) => (
+              <Fragment key={action.customType}>
+                {renderCustomAction(action)}
+              </Fragment>
+            ),
+          )}
+        </>
+      )}
 
       {predicates.opacity && renderAction("changeOpacity")}
 

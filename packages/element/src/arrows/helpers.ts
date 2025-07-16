@@ -1,4 +1,5 @@
 import { LinearElementEditor } from "../linearElementEditor";
+import { isLinearElement } from "../typeChecks";
 
 import { handleFocusPointDrag } from "./focus";
 
@@ -43,6 +44,7 @@ export const maybeHandleArrowPointlikeDrag = ({
       return true;
     } else if (
       multiElement &&
+      isLinearElement(multiElement) &&
       multiElement.id === appState.selectedLinearElement.elementId &&
       multiElement.points[multiElement.points.length - 1] !==
         appState.selectedLinearElement.lastCommittedPoint

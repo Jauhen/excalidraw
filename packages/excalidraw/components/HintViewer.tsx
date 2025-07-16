@@ -15,6 +15,13 @@ import { isNodeInFlowchart } from "@excalidraw/element";
 
 import type { EditorInterface } from "@excalidraw/common";
 
+import { getCustomTool, hasCustomTool } from "@excalidraw/custom";
+
+import type {
+  ExcalidrawCustomElement,
+  NonDeleted,
+} from "@excalidraw/element/types";
+
 import { t } from "../i18n";
 import { getShortcutKey } from "../shortcut";
 import { isEraserActive } from "../appState";
@@ -24,7 +31,7 @@ import { isSelectionLikeTool } from "../appState";
 
 import "./HintViewer.scss";
 
-import type { AppClassProperties, UIAppState } from "../types";
+import type { ActiveTool, AppClassProperties, UIAppState } from "../types";
 
 interface HintViewerProps {
   appState: UIAppState;
@@ -114,6 +121,18 @@ const getHints = ({
 
   if (activeTool.type === "autoshape") {
     return t("hints.autoshape");
+  }
+
+  if (appState.activeTool.type === "custom") {
+    if (
+      activeTool.customType &&
+      hasCustomTool(activeTool.customType) &&
+      appState.multiElement?.isDeleted === false
+    ) {
+      return getCustomTool(activeTool.customType).getHint(
+        appState.multiElement as NonDeleted<ExcalidrawCustomElement>,
+      );
+    }
   }
 
   if (

@@ -1274,6 +1274,7 @@ export class AppSelectionTool {
         (state.selectedLinearElement &&
           state.selectedLinearElement.hoverPointIndex !== -1) ||
         isElbowArrow(element) ||
+        element.type === "custom" ||
         element.id === state.editingTextElement?.id ||
         // HACK: Disable transform handles for linear elements on mobile until a
         // better way of showing them is found

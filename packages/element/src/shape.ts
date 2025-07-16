@@ -24,6 +24,8 @@ import {
 
 import { RoughGenerator } from "@excalidraw/sloppy";
 
+import { getCustomElement, maybeCustomType } from "@excalidraw/custom";
+
 import type { GlobalPoint, Polygon } from "@excalidraw/math";
 
 import type { Mutable } from "@excalidraw/common/utility-types";
@@ -278,7 +280,7 @@ function adjustRoughness(element: ExcalidrawElement): number {
     // is round & both sides above 15px
     (minSize >= 15 &&
       !!element.roundness &&
-      canChangeRoundness(element.type)) ||
+      canChangeRoundness(element.type, maybeCustomType(element), false)) ||
     // relatively long linear element
     (isLinearElement(element) && maxSize >= 50)
   ) {
@@ -349,6 +351,24 @@ export const generateRoughOptions = (
     }
     case "arrow":
       return options;
+    case "custom": {
+      const implementation = getCustomElement(element.customType);
+      if (implementation.hasBackgroundColor()) {
+        options.fillStyle = element.fillStyle;
+        options.fill = isTransparent(element.backgroundColor)
+          ? undefined
+          : element.backgroundColor;
+      } else {
+        options.fillStyle = "solid";
+        options.fill = isTransparent(element.strokeColor)
+          ? undefined
+          : element.strokeColor;
+      }
+      if (!implementation.hasStrokeWidth()) {
+        options.strokeWidth = 1;
+      }
+      return options;
+    }
     default: {
       throw new Error(`Unimplemented type ${element.type}`);
     }
@@ -1169,6 +1189,11 @@ const _generateElementShape = (
       // `element.canvas` on rerenders
       return shape;
     }
+    case "custom":
+      return getCustomElement(element.customType).getElementShape(
+        element,
+        generator,
+      );
     default: {
       assertNever(
         element,
@@ -1316,6 +1341,8 @@ export const getElementShape = <Point extends GlobalPoint | LocalPoint>(
         shouldTestInside(element),
       );
     }
+    case "custom":
+      return getCustomElement(element.customType).getShape(element);
   }
 };
 

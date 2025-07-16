@@ -7,6 +7,8 @@ import {
 
 import { ellipse, ellipseDistanceFromPoint } from "@excalidraw/math/ellipse";
 
+import { getCustomElement } from "@excalidraw/custom";
+
 import type { GlobalPoint, Radians } from "@excalidraw/math";
 
 import {
@@ -67,6 +69,11 @@ export const distanceToElement = (
       return distanceToLinearOrFreeDraElement(element, elementsMap, p);
     case "freedraw":
       return distanceToFreeDrawElement(element, elementsMap, p);
+    case "custom":
+      return getCustomElement(element.customType).getDistanceToElement(
+        element,
+        p,
+      );
   }
 };
 

@@ -73,6 +73,7 @@ const getConfig = (outdir) => ({
   chunkNames: "[dir]/[name]-[hash]",
   external: [
     "@excalidraw/common",
+    "@excalidraw/custom",
     "@excalidraw/element",
     "@excalidraw/history",
     "@excalidraw/math",

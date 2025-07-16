@@ -14,6 +14,7 @@ import {
 
 import {
   newArrowElement,
+  newCustomElement,
   newElement,
   newEmbeddableElement,
   newFrameElement,
@@ -28,6 +29,15 @@ import {
 
 import { isUsingAdaptiveRadius, getSelectedElements } from "@excalidraw/element";
 
+
+import {
+  registerCustomElement,
+  registerCustomTool,
+  type ExcalidrawCustomElementImplementation,
+  type ExcalidrawCustomToolImplementation,
+} from "@excalidraw/custom";
+
+import { registerCustomAction, type CustomAction } from "@excalidraw/custom";
 
 import { FONT_SIZES } from "@excalidraw/common";
 
@@ -52,6 +62,7 @@ import type {
   FixedSegment,
   NonDeleted,
   NonDeletedExcalidrawElement,
+  ExcalidrawCustomElement,
 } from "@excalidraw/element/types";
 
 import type { Mutable } from "@excalidraw/common/utility-types";
@@ -64,6 +75,7 @@ import { getMimeType } from "../../data/blob";
 import { createTestHook } from "../../components/App";
 import { getDefaultAppState } from "../../appState";
 import { GlobalTestState } from "../testState";
+
 
 import type { Action } from "../../actions/types";
 import type App from "../../components/App";
@@ -245,6 +257,9 @@ export class API {
       : never;
     elbowed?: boolean;
     fixedSegments?: FixedSegment[] | null;
+    customType?: T extends "custom"
+      ? ExcalidrawCustomElement["customType"]
+      : never;
   }): NonDeleted<
     T extends "arrow" | "line"
       ? ExcalidrawLinearElement
@@ -414,6 +429,13 @@ export class API {
         break;
       case "magicframe":
         element = newMagicFrameElement({ ...base, width, height });
+        break;
+      case "custom":
+        element = newCustomElement({
+          type: "custom",
+          customType: rest.customType!,
+          ...base,
+        });
         break;
       default:
         assertNever(
@@ -585,5 +607,26 @@ export class API {
     act(() => {
       h.app.actionManager.executeAction(action);
     });
+  };
+
+  static registerCustomElement = (
+    customType: string,
+    implementation: ExcalidrawCustomElementImplementation<any>,
+  ) => {
+    registerCustomElement(customType, implementation);
+  };
+
+  static registerCustomAction = (
+    customType: string,
+    action: CustomAction,
+  ) => {
+    registerCustomAction(customType, action);
+  };
+
+  static registerCustomTool = (
+    customType: string,
+    tool: ExcalidrawCustomToolImplementation,
+  ) => {
+    registerCustomTool(customType, tool);
   };
 }

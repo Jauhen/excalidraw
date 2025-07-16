@@ -352,6 +352,7 @@ const LayerUI = ({
               elementsMap={app.scene.getNonDeletedElementsMap()}
               renderAction={actionManager.renderAction}
               app={app}
+              renderCustomAction={actionManager.renderCustomAction}
             />
           </Island>
         )}

@@ -61,6 +61,7 @@ import type {
   ExcalidrawElbowArrowElement,
   ExcalidrawLineElement,
   ExcalidrawStickyNoteElement,
+  ExcalidrawCustomElement,
 } from "./types";
 
 export type ElementConstructorOpts = MarkOptional<
@@ -720,4 +721,22 @@ export const newImageElement = (
     scale: opts.scale ?? [1, 1],
     crop: opts.crop ?? null,
   };
+};
+
+export const newCustomElement = <T extends ExcalidrawCustomElement>(
+  opts: {
+    type: T["type"];
+    customType: T["customType"];
+    lineHeight?: string;
+  } & ElementConstructorOpts,
+): NonDeleted<T> => {
+  const customElement = newElementWith(
+    {
+      ..._newElementBase<ExcalidrawCustomElement>("custom", opts),
+      type: "custom",
+      customType: opts.customType,
+    },
+    {},
+  ) as T;
+  return customElement as NonDeleted<ExcalidrawCustomElement> & T;
 };

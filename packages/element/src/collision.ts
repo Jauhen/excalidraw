@@ -19,6 +19,8 @@ import {
   ellipseSegmentInterceptPoints,
 } from "@excalidraw/math/ellipse";
 
+import { getCustomElement } from "@excalidraw/custom";
+
 import type {
   Curve,
   GlobalPoint,
@@ -90,6 +92,10 @@ import type { ElementsState } from "./types";
 export const shouldTestInside = (element: ExcalidrawElement) => {
   if (element.type === "arrow") {
     return false;
+  }
+
+  if (element.type === "custom") {
+    return getCustomElement(element.customType).shouldTestInside(element);
   }
 
   const isDraggableFromInside =
@@ -686,6 +692,14 @@ export const intersectElementWithLineSegment = (
         element,
         line,
         elementsMap,
+        onlyFirst,
+      );
+    case "custom":
+      return getCustomElement(element.customType).intersectWithLineSegment(
+        element,
+        elementsMap,
+        line,
+        offset,
         onlyFirst,
       );
   }

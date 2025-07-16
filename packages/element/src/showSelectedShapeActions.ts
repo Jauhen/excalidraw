@@ -1,3 +1,5 @@
+import { hasCustomTool } from "@excalidraw/custom";
+
 import { getSelectedElements } from "./selection";
 
 import type { NonDeletedExcalidrawElement } from "./types";
@@ -17,7 +19,8 @@ export const showSelectedShapeActions = (
   Boolean(
     !appState.viewModeEnabled &&
       appState.openDialog?.name !== "elementLinkSelector" &&
-      ((appState.activeTool.type !== "custom" &&
+      (((appState.activeTool.type !== "custom" ||
+        hasCustomTool(appState.activeTool.customType)) &&
         (appState.editingTextElement ||
           (appState.activeTool.type !== "selection" &&
             appState.activeTool.type !== "lasso" &&

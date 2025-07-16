@@ -244,7 +244,9 @@ describe("binding for simple arrows", () => {
 
       expect(h.state.multiElement).not.toBe(null);
       expect(h.state.activeTool.type).toBe("arrow");
-      expect(h.state.multiElement!.points.length).toBe(3);
+      expect(
+        (h.state.multiElement as ExcalidrawLinearElement).points.length,
+      ).toBe(3);
     });
 
     it("bend point inside a shape the arrow doesn't start on stays in multi-point mode when the pointer moves on", () => {
@@ -257,7 +259,9 @@ describe("binding for simple arrows", () => {
 
       expect(h.state.multiElement).not.toBe(null);
       expect(h.state.activeTool.type).toBe("arrow");
-      expect(h.state.multiElement!.points.length).toBe(2);
+      expect(
+        (h.state.multiElement as ExcalidrawLinearElement).points.length,
+      ).toBe(2);
     });
   });
 

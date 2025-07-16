@@ -37,6 +37,7 @@ import {
 import type { ElementOrToolType } from "../types";
 
 import type { AppClassProperties, UIAppState } from "../types";
+import { maybeCustomType } from "@excalidraw/custom";
 
 export const canChangeStrokeColor = (
   appState: UIAppState,
@@ -53,11 +54,17 @@ export const canChangeStrokeColor = (
   }
 
   return (
-    (hasStrokeColor(appState.activeTool.type) &&
+    (hasStrokeColor(
+      appState.activeTool.type,
+      appState.activeTool.customType,
+      true,
+    ) &&
       commonSelectedType !== "image" &&
       commonSelectedType !== "frame" &&
       commonSelectedType !== "magicframe") ||
-    targetElements.some((element) => hasStrokeColor(element.type))
+    targetElements.some((element) =>
+      hasStrokeColor(element.type, maybeCustomType(element), false),
+    )
   );
 };
 
@@ -67,14 +74,21 @@ export const canChangeBackgroundColor = (
   elementsMap: ElementsMap,
 ) => {
   return (
-    hasBackground(appState.activeTool.type) ||
+    hasBackground(
+      appState.activeTool.type,
+      appState.activeTool.customType,
+      true,
+    ) ||
     // a note's label (the target while editing it) has no fill, but a
     // background pick on it colors the note — so the picker stays available
-    targetElements.some((element) =>
-      hasBackground(
-        getColorTargetElement(element, "backgroundColor", elementsMap).type,
-      ),
-    )
+    targetElements.some((element) => {
+      const target = getColorTargetElement(
+        element,
+        "backgroundColor",
+        elementsMap,
+      );
+      return hasBackground(target.type, maybeCustomType(target), false);
+    })
   );
 };
 
@@ -96,10 +110,16 @@ export const getShapeActionPredicates = (
   // A property is relevant when it applies to the active tool (so it can be
   // preconfigured before drawing) or to any currently selected element.
   const forToolOrSelection = (
-    predicate: (type: ElementOrToolType) => boolean,
+    predicate: (
+      type: ElementOrToolType,
+      customType?: string | null,
+      isTool?: boolean,
+    ) => boolean,
   ) =>
-    predicate(activeToolType) ||
-    targetElements.some((element) => predicate(element.type));
+    predicate(activeToolType, appState.activeTool.customType, true) ||
+    targetElements.some((element) =>
+      predicate(element.type, maybeCustomType(element), false),
+    );
 
   const singleSelected = targetElements.length === 1;
 
@@ -131,11 +151,12 @@ export const getShapeActionPredicates = (
       // bucket fill never renders transparent (it falls back to a real
       // color), so its fill style stays relevant either way
       activeToolType === "bucketfill" ||
-      (hasFillStyle(activeToolType) &&
+      (hasFillStyle(activeToolType, appState.activeTool.customType, true) &&
         !isTransparent(appState.currentItemBackgroundColor)) ||
       targetElements.some(
         (element) =>
-          hasFillStyle(element.type) && !isTransparent(element.backgroundColor),
+          hasFillStyle(element.type, maybeCustomType(element), false) &&
+          !isTransparent(element.backgroundColor),
       ),
 
     // stroke / shape properties

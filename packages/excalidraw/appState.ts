@@ -205,6 +205,7 @@ export const getDefaultAppState = (
       stickyNoteBackground: null,
     },
     fontTopPicks: null,
+    custom: {},
   };
 };
 
@@ -353,6 +354,7 @@ const APP_STATE_STORAGE_CONF = (<
   bindMode: { browser: true, export: false, server: false },
   colorTopPicks: { browser: true, export: false, server: false },
   fontTopPicks: { browser: true, export: false, server: false },
+  custom: { browser: true, export: false, server: false },
 });
 
 const _clearAppStateForStorage = <

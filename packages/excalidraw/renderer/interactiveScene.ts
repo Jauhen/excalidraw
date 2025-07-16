@@ -62,6 +62,8 @@ import {
 
 import type { EditorInterface } from "@excalidraw/common";
 
+import { getCustomElement } from "@excalidraw/custom";
+
 import type {
   TransformHandles,
   TransformHandleType,
@@ -75,6 +77,7 @@ import type {
   ExcalidrawFrameLikeElement,
   ExcalidrawImageElement,
   ExcalidrawLinearElement,
+  ExcalidrawCustomElement,
   ExcalidrawTextElement,
   GroupId,
   NonDeleted,
@@ -422,6 +425,9 @@ const renderBindingHighlightForBindableElement_simple = (
           }
 
           break;
+        case "custom":
+          // TODO: render custom element binding highlight
+          break;
         default:
           {
             const [segments, curves] = deconstructRectanguloidElement(
@@ -700,6 +706,9 @@ const renderBindingHighlightForBindableElement_complex = (
             });
           }
 
+          break;
+        case "custom":
+          // TODO: render custom element binding highlight
           break;
         default:
           {
@@ -1903,6 +1912,27 @@ const _renderInteractiveScene = ({
       renderConfig.selectionColor || getThemedColor("#000", appState.theme);
     const lockedSelectionColor = getThemedColor("#ced4da", appState.theme);
     const groupSelectionColor = getThemedColor("#000", appState.theme);
+
+    const isSingleCustomElementSelected =
+      selectedElements.length === 1 && selectedElements[0].type === "custom";
+    if (isSingleCustomElementSelected && !selectedElements[0].locked) {
+      context.save();
+      context.strokeStyle = selectionColor; //"#5e5ad8";
+      context.lineWidth = 1 / appState.zoom.value;
+      context.setLineDash([]);
+      context.translate(appState.scrollX, appState.scrollY);
+
+      getCustomElement(
+        (selectedElements[0] as NonDeleted<ExcalidrawCustomElement>).customType,
+      ).renderElementSelection(
+        context,
+        appState,
+        selectedElements[0] as NonDeleted<ExcalidrawCustomElement>,
+        elementsMap,
+      );
+
+      context.restore();
+    }
 
     if (showBoundingBox) {
       // Optimisation for finding quickly relevant element ids

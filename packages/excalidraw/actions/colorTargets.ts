@@ -9,6 +9,7 @@ import {
   arrayToMap,
 } from "@excalidraw/common";
 
+import { maybeCustomType } from "@excalidraw/custom";
 import {
   getColorTargetElement,
   hasBackground,
@@ -108,8 +109,8 @@ export const resolveColorTarget = (
   const elementsMap = arrayToMap(elements);
   const supports = (element: ExcalidrawElement) =>
     property === "strokeColor"
-      ? hasStrokeColor(element.type)
-      : hasBackground(element.type);
+      ? hasStrokeColor(element.type, maybeCustomType(element), false)
+      : hasBackground(element.type, maybeCustomType(element), false);
 
   const targets: ExcalidrawElement[] = getSelectedElements(elements, appState, {
     includeBoundTextElement: property === "strokeColor",

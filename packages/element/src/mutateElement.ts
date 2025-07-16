@@ -4,6 +4,8 @@ import {
   getUpdatedTimestamp,
 } from "@excalidraw/common";
 
+import { getCustomElement } from "@excalidraw/custom";
+
 import type { Radians } from "@excalidraw/math";
 
 import type { Mutable } from "@excalidraw/common/utility-types";
@@ -19,6 +21,7 @@ import type {
   ExcalidrawElbowArrowElement,
   ExcalidrawElement,
   NonDeletedSceneElementsMap,
+  ExcalidrawCustomElement,
 } from "./types";
 
 // `created` is lifetime metadata: it is set once when an element instance is
@@ -77,6 +80,15 @@ export const mutateElement = <TElement extends Mutable<ExcalidrawElement>>(
     };
   } else if (typeof points !== "undefined") {
     updates = { ...getSizeFromPoints(points), ...updates };
+  }
+
+  if (element.type === "custom") {
+    return getCustomElement(element.customType).mutateElement(
+      element,
+      elementsMap,
+      updates as ElementUpdate<Mutable<ExcalidrawCustomElement>>,
+      true,
+    ) as TElement;
   }
 
   for (const key in updates) {

@@ -2,6 +2,7 @@ import { ROUNDNESS, assertNever } from "@excalidraw/common";
 
 import { pointsEqual } from "@excalidraw/math";
 
+import { getCustomElement } from "@excalidraw/custom";
 import type { MarkNonNullable } from "@excalidraw/common/utility-types";
 
 import { isPartialEllipseArc } from "./ellipseArc";
@@ -69,7 +70,12 @@ export const isIframeLikeElement = <T extends ExcalidrawElement>(
 export const isTextElement = <T extends ExcalidrawElement>(
   element: T | null,
 ): element is T & ExcalidrawTextElement => {
-  return element != null && element.type === "text";
+  return (
+    element != null &&
+    (element.type === "text" ||
+      (element.type === "custom" &&
+        getCustomElement(element.customType).hasText()))
+  );
 };
 
 export const isStickyNoteElement = <T extends ExcalidrawElement>(
@@ -290,7 +296,8 @@ export const isExcalidrawElement = (
     case "frame":
     case "magicframe":
     case "image":
-    case "selection": {
+    case "selection":
+    case "custom": {
       return true;
     }
     default: {

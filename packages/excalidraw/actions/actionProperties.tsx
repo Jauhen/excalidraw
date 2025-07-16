@@ -80,6 +80,8 @@ import {
   isFontMetadataAvailable,
 } from "@excalidraw/common";
 
+import { maybeCustomType } from "@excalidraw/custom";
+
 import {
   CaptureUpdateAction,
   type CaptureUpdateActionType,
@@ -396,7 +398,7 @@ export const actionChangeStrokeColor = register<
           elements,
           appState,
           (el) =>
-            hasStrokeColor(el.type)
+            hasStrokeColor(el.type, maybeCustomType(el), false)
               ? newElementWith(
                   el,
                   getColorUpdate(el, "strokeColor", color, elementsMap),
@@ -631,7 +633,9 @@ export const actionChangeFillStyle = register<ExcalidrawElement["fillStyle"]>({
     );
     return {
       elements: changeProperty(elements, appState, (el) =>
-        hasFillStyle(el.type) ? newElementWith(el, { fillStyle: value }) : el,
+        hasFillStyle(el.type, maybeCustomType(el), false)
+          ? newElementWith(el, { fillStyle: value })
+          : el,
       ),
       appState: { ...appState, currentItemFillStyle: value },
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
@@ -640,7 +644,7 @@ export const actionChangeFillStyle = register<ExcalidrawElement["fillStyle"]>({
   PanelComponent: ({ elements, appState, updateData, app }) => {
     const selectedElements = getSelectedElements(elements, appState);
     const selectedFillStyleElements = selectedElements.filter((element) =>
-      hasFillStyle(element.type),
+      hasFillStyle(element.type, maybeCustomType(element), false),
     );
     const allElementsZigZag =
       selectedFillStyleElements.length > 0 &&
@@ -679,7 +683,8 @@ export const actionChangeFillStyle = register<ExcalidrawElement["fillStyle"]>({
               elements,
               app,
               (element) => element.fillStyle,
-              (element) => hasFillStyle(element.type),
+              (element) =>
+                hasFillStyle(element.type, maybeCustomType(element), false),
               (hasSelection) =>
                 hasSelection ? null : appState.currentItemFillStyle,
             )}

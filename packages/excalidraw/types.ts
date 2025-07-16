@@ -24,6 +24,7 @@ import type {
   OrderedExcalidrawElement,
   ExcalidrawTextElement,
   StrokeVariability,
+  ExcalidrawCustomElement,
 } from "@excalidraw/element/types";
 
 import type { Merge, MaybePromise } from "@excalidraw/common/utility-types";
@@ -75,6 +76,13 @@ import type {
   DurableIncrement,
   EphemeralIncrement,
 } from "@excalidraw/history";
+
+import type {
+  ExcalidrawCustomElementImplementation,
+  ExcalidrawCustomToolImplementation,
+} from "@excalidraw/custom";
+
+import type { CustomAction } from "@excalidraw/custom";
 
 import type { Action } from "./actions/types";
 import type { Spreadsheet } from "./charts";
@@ -265,6 +273,8 @@ export type InteractiveCanvasAppState = Readonly<
     shouldCacheIgnoreZoom: AppState["shouldCacheIgnoreZoom"];
     exportScale: AppState["exportScale"];
     currentItemArrowType: AppState["currentItemArrowType"];
+    // Custom properties for custom elements/tools
+    custom: AppState["custom"];
   }
 >;
 
@@ -498,6 +508,8 @@ export interface AppState extends ElementsState {
   /** user-customized font-picker top picks (pinned via drag & drop from the
    * font picker popup). `null` means no customization (defaults are used) */
   fontTopPicks: readonly FontFamily[] | null;
+
+  custom: Record<string, any>;
 }
 
 export type SearchMatch = {
@@ -1606,6 +1618,15 @@ export interface ExcalidrawImperativeAPI {
   ) => UnsubscribeCallback;
   onStateChange: InstanceType<typeof App>["onStateChange"];
   onEvent: InstanceType<typeof App>["onEvent"];
+  registerCustomElement: (
+    customType: string,
+    implementation: ExcalidrawCustomElementImplementation<any>,
+  ) => void;
+  registerCustomAction: (customType: string, action: CustomAction) => void;
+  registerCustomTool: (
+    toolType: string,
+    tool: ExcalidrawCustomToolImplementation,
+  ) => void;
 }
 
 export type FrameNameBoundsCache = {

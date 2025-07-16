@@ -231,6 +231,12 @@ export type ExcalidrawFrameLikeElement =
   | ExcalidrawFrameElement
   | ExcalidrawMagicFrameElement;
 
+export type ExcalidrawCustomElement = _ExcalidrawElementBase &
+  Readonly<{
+    type: "custom";
+    customType: string;
+  }>;
+
 /**
  * These are elements that don't have any additional properties.
  */
@@ -273,7 +279,8 @@ export type ExcalidrawElement =
   | ExcalidrawFrameElement
   | ExcalidrawMagicFrameElement
   | ExcalidrawIframeElement
-  | ExcalidrawEmbeddableElement;
+  | ExcalidrawEmbeddableElement
+  | ExcalidrawCustomElement;
 
 export type ExcalidrawNonSelectionElement = Exclude<
   ExcalidrawElement,
@@ -342,7 +349,8 @@ export type ExcalidrawBindableElement =
   | ExcalidrawIframeElement
   | ExcalidrawEmbeddableElement
   | ExcalidrawFrameElement
-  | ExcalidrawMagicFrameElement;
+  | ExcalidrawMagicFrameElement
+  | ExcalidrawCustomElement;
 
 export type ExcalidrawTextContainer =
   | ExcalidrawRectangleElement
@@ -648,6 +656,7 @@ export type ElementShapes = {
   image: null;
   frame: null;
   magicframe: null;
+  custom: Drawable | Drawable[] | null;
 };
 
 export type ActiveTool =
@@ -674,7 +683,10 @@ export interface ElementsState {
    * multiElement is for multi-point linear element that's created by clicking as opposed to dragging
    * - when set and present, the editor will handle linear element creation logic accordingly
    */
-  multiElement: NonDeleted<ExcalidrawLinearElement> | null;
+  multiElement:
+    | NonDeleted<ExcalidrawLinearElement>
+    | NonDeleted<ExcalidrawCustomElement>
+    | null;
   /**
    * tracking current arrow binding editor state (takes into account
    * `bindingPreference` and keyboard modifiers (ctrl/alt)

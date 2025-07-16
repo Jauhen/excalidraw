@@ -147,7 +147,8 @@ export type ActionName =
   | "toggleWrap"
   | "toggleShapeSwitch"
   | "togglePolygon"
-  | "convertToPieSlice";
+  | "convertToPieSlice"
+  | "custom";
 
 export type PanelComponentProps = {
   elements: readonly ExcalidrawElement[];

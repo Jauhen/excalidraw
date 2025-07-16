@@ -257,7 +257,8 @@ export const actionFinalize = register<FormData>({
         appState.selectedLinearElement &&
         appState.multiElement &&
         element.type !== "freedraw" &&
-        appState.lastPointerDownWith !== "touch"
+        appState.lastPointerDownWith !== "touch" &&
+        element.type !== "custom"
       ) {
         const { points } = element;
         const { lastCommittedPoint } = appState.selectedLinearElement;

@@ -1,4 +1,5 @@
 import { CURSOR_TYPE, KEYS, MIME_TYPES, THEME } from "@excalidraw/common";
+import { hasCustomTool } from "@excalidraw/custom";
 import { radiansToDegrees, type Radians } from "@excalidraw/math";
 
 import { isHandToolActive, isEraserActive } from "../appState";
@@ -71,6 +72,7 @@ export class AppCursor {
   private toolCursorMemo: {
     canvas: HTMLCanvasElement;
     type: AppState["activeTool"]["type"];
+    isRegisteredCustomTool?: boolean;
     bucketFillColor?: string;
     theme?: AppState["theme"];
   } | null = null;
@@ -138,10 +140,13 @@ export class AppCursor {
             theme,
           )
         : undefined;
+    const isRegisteredCustomTool =
+      activeTool.type === "custom" && hasCustomTool(activeTool.customType);
     const memo = this.toolCursorMemo;
     if (
       memo?.canvas === canvas &&
       memo.type === activeTool.type &&
+      memo.isRegisteredCustomTool === isRegisteredCustomTool &&
       memo.bucketFillColor === bucketFillColor &&
       memo.theme === theme
     ) {
@@ -167,11 +172,14 @@ export class AppCursor {
           ? laserPointerCursorDataURL_lightMode
           : laserPointerCursorDataURL_darkMode;
       this.set(`url(${url}), auto`);
-    } else if (!["image", "custom"].includes(activeTool.type)) {
+    } else if (
+      activeTool.type !== "image" &&
+      (activeTool.type !== "custom" || isRegisteredCustomTool)
+    ) {
       this.set(CURSOR_TYPE.CROSSHAIR);
       // do nothing if image tool is selected which suggests there's
       // an image-preview set as the cursor
-      // Ignore custom type as well and let host decide
+      // Ignore unregistered custom type as well and let host decide
     } else if (activeTool.type !== "image") {
       this.set(CURSOR_TYPE.AUTO);
     }
@@ -179,6 +187,7 @@ export class AppCursor {
     this.toolCursorMemo = {
       canvas,
       type: activeTool.type,
+      isRegisteredCustomTool,
       bucketFillColor,
       theme,
     };
